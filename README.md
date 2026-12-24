@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/lucifer662607004/ShimmerReveal/actions/workflows/ci.yml"><img src="https://github.com/lucifer662607004/ShimmerReveal/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/lucifer662607004/ShimmerReveal-iOS/actions/workflows/ci.yml"><img src="https://github.com/lucifer662607004/ShimmerReveal-iOS/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/Swift-6.0-F05138?logo=swift&logoColor=white" alt="Swift 6.0">
   <img src="https://img.shields.io/badge/platforms-iOS%2017%20%7C%20macOS%2014%20%7C%20tvOS%2017%20%7C%20watchOS%2010%20%7C%20visionOS%201-blue" alt="Platforms: iOS 17, macOS 14, tvOS 17, watchOS 10, visionOS 1">
   <a href="https://swift.org/package-manager/"><img src="https://img.shields.io/badge/SPM-compatible-brightgreen" alt="Swift Package Manager compatible"></a>
@@ -65,6 +65,8 @@
   speed, so a whole screen reads as one hand drawing it.
 - **Never cuts the intro short.** `ShimmerRevealGroup` waits for your data *and*
   every trace before it fades to the content, even on a cache hit.
+- **One line on any view.** `.shimmerReveal(isLoading:cornerRadius:)` covers a
+  view while it loads, at exactly its size.
 - **One modifier styles a whole screen.** Light and dark presets switch with
   the color scheme. Change any color, speed or angle in one place.
 - **Cheap.** The sweep is one render-server animation per placeholder, with no
@@ -90,7 +92,7 @@ ShimmerReveal is distributed with Swift Package Manager.
 ### Xcode
 
 1. Choose **File > Add Package Dependencies…**
-2. Paste `https://github.com/lucifer662607004/ShimmerReveal.git` into the search field.
+2. Paste `https://github.com/lucifer662607004/ShimmerReveal-iOS.git` into the search field.
 3. Choose **Up to Next Major Version** from `1.0.0`, then click **Add Package**.
 4. Add the **ShimmerReveal** library to your app target.
 
@@ -98,13 +100,13 @@ ShimmerReveal is distributed with Swift Package Manager.
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/lucifer662607004/ShimmerReveal.git", from: "1.0.0"),
+    .package(url: "https://github.com/lucifer662607004/ShimmerReveal-iOS.git", from: "1.0.0"),
 ],
 targets: [
     .target(
         name: "MyFeature",
         dependencies: [
-            .product(name: "ShimmerReveal", package: "ShimmerReveal"),
+            .product(name: "ShimmerReveal", package: "ShimmerReveal-iOS"),
         ]
     ),
 ]
@@ -112,13 +114,20 @@ targets: [
 
 ## Quick start
 
-Lay out the placeholder the way the real content will be laid out, and wrap
-both in a `ShimmerRevealGroup`:
+To cover one view while it loads, add a modifier:
 
 ```swift
 import SwiftUI
 import ShimmerReveal
 
+ProfileCard(profile: profile ?? .placeholder)
+    .shimmerReveal(isLoading: profile == nil, cornerRadius: 16)
+```
+
+For a whole screen, lay out the placeholder the way the real content will be
+laid out, and wrap both in a `ShimmerRevealGroup`:
+
+```swift
 struct FeedScreen: View {
     @State private var items: [Item] = []
 
@@ -145,6 +154,40 @@ struct FeedScreen: View {
 That's all most screens need. The sections below cover the rest.
 
 ## Usage
+
+### Covering any view
+
+`.shimmerReveal(isLoading:cornerRadius:)` works on any SwiftUI view. It hides
+the view, draws a placeholder of the same size over it, and fades to the view
+once the data has arrived and the trace has finished:
+
+```swift
+AsyncAvatar(user: user)
+    .frame(width: 56, height: 56)
+    .shimmerReveal(isLoading: user == nil, cornerRadius: 28)
+
+Text(user?.name ?? "Placeholder name")
+    .shimmerReveal(isLoading: user == nil, cornerRadius: 8)
+    .transformShimmerRevealStyle { $0.glowRadius = 0 }   // style modifiers go after it
+```
+
+- **The view needs a size while it loads.** Give it sample data or a `frame`.
+  An empty `Text` has nothing to trace around.
+- **The view exists while it's covered**, so its `task` and `onAppear` run.
+- **A view that has already loaded when it appears shows at once**, with no
+  intro. Rows that scroll back into a lazy stack don't replay it.
+- **The outline is always a rounded rectangle.** Half the height gives you a
+  capsule or a circle. Other shapes aren't supported.
+
+Which one to use:
+
+| | `.shimmerReveal(isLoading:cornerRadius:)` | `ShimmerRevealGroup` |
+|---|---|---|
+| Best for | One view, or a few that load on their own | A whole screen or section |
+| Placeholder | One, the size of the view | Any layout you build |
+| Real content | Exists from the start, hidden | Created when it's time to show it |
+| Already loaded when it appears | Shows at once | Plays the intro first |
+| Several placeholders | Each view switches by itself | All switch together |
 
 ### Sizing a placeholder
 
@@ -328,6 +371,22 @@ ShimmerRevealGroup(
 | `transition` | The transition used on both sides of the switch. |
 | `animation` | The animation for the switch. `nil` switches instantly. |
 
+### `shimmerReveal(isLoading:cornerRadius:animation:)`
+
+```swift
+func shimmerReveal(
+    isLoading: Bool,
+    cornerRadius: CGFloat,
+    animation: Animation? = .easeInOut(duration: 0.45)
+) -> some View
+```
+
+| Parameter | Description |
+|---|---|
+| `isLoading` | Whether the view's data is still loading. Setting it back to `true` plays the intro again. |
+| `cornerRadius` | Corner radius of the placeholder. Match the view's own corners. |
+| `animation` | The animation for the switch. `nil` switches instantly. |
+
 ### `ShimmerRevealStyle`
 
 | Property | Dark default | What it does |
@@ -351,7 +410,7 @@ ShimmerRevealGroup(
 
 Presets: `.dark` and `.light`.
 
-### Modifiers
+### Style modifiers
 
 | Modifier | Description |
 |---|---|
@@ -390,9 +449,10 @@ if let cached {
 Call `.shimmerRevealStyle(.dark)` near the root of the screen.
 
 **How is this different from `.redacted(reason: .placeholder)` or a shimmer modifier?**
-Those dim or sweep over your real view. ShimmerReveal is a placeholder of its
-own with a deliberate start, the trace, and `ShimmerRevealGroup` makes sure
-that intro plays out before the content arrives.
+Those dim or sweep over your real view. ShimmerReveal hides it behind a
+placeholder with a deliberate start, the trace, and makes sure that intro plays
+out before the content arrives. It draws around the view as a whole. It doesn't
+turn each line of text inside it into a bar, the way `.redacted` does.
 
 **Can I use it from UIKit?**
 Yes. Host the placeholder in a `UIHostingController`.
@@ -405,6 +465,8 @@ from the parent folder, the same way an app would.
 
 - **Feed**: a real screen built with `ShimmerRevealGroup`, with simulated
   network delays (instant, 1 s, 3 s, never).
+- **Modifier**: `.shimmerReveal(isLoading:cornerRadius:)` on an avatar, text, a
+  card and a button.
 - **Playground**: every style property on a slider, with the code to reproduce
   what you see.
 - **Sizes**: placeholders of several sizes, gated by hand with
@@ -433,7 +495,7 @@ Using ShimmerReveal in your app? Open a pull request to add it here.
 ## Contributing
 
 Bug reports and pull requests are welcome. For a large change, please open an
-[issue](https://github.com/lucifer662607004/ShimmerReveal/issues) first so we
+[issue](https://github.com/lucifer662607004/ShimmerReveal-iOS/issues) first so we
 can agree on the approach.
 
 Before you send a pull request, run the tests:

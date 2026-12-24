@@ -17,9 +17,24 @@ So switch when **both** are true:
 Whichever finishes last decides. A fast load still plays the whole intro; a
 slow one keeps the placeholders shimmering until the data arrives.
 
-## Use a group
+## Use the modifier for one view
 
-``ShimmerRevealGroup`` does all of this:
+``SwiftUICore/View/shimmerReveal(isLoading:cornerRadius:animation:)``
+applies this rule to a single view:
+
+```swift
+ProfileCard(profile: profile ?? .placeholder)
+    .shimmerReveal(isLoading: profile == nil, cornerRadius: 16)
+```
+
+Each view switches by itself. A view that has already loaded when it first
+appears shows at once, without the intro, so rows that scroll back into a lazy
+stack don't replay it.
+
+## Use a group for a whole screen
+
+``ShimmerRevealGroup`` waits for a whole skeleton and switches all of it
+together:
 
 ```swift
 struct FeedScreen: View {

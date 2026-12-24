@@ -18,9 +18,16 @@ ShimmerReveal(cornerRadius: 16)
     .frame(height: 120)
 ```
 
-``ShimmerRevealGroup`` handles the switch to real content for you. It waits
-until your data has loaded **and** every placeholder has finished tracing, so
-the intro never gets cut off, then cross-fades to the content.
+To cover a view while it loads, add one modifier:
+
+```swift
+ProfileCard(profile: profile ?? .placeholder)
+    .shimmerReveal(isLoading: profile == nil, cornerRadius: 16)
+```
+
+For a whole screen, ``ShimmerRevealGroup`` handles the switch to real content.
+It waits until your data has loaded **and** every placeholder has finished
+tracing, so the intro never gets cut off, then cross-fades to the content.
 
 ```swift
 ShimmerRevealGroup(isLoaded: !items.isEmpty) {
@@ -41,6 +48,7 @@ watchOS 10, visionOS 1 and later.
 
 ### Essentials
 - <doc:GettingStarted>
+- ``SwiftUICore/View/shimmerReveal(isLoading:cornerRadius:animation:)``
 - ``ShimmerReveal/ShimmerReveal``
 
 ### Switching to real content

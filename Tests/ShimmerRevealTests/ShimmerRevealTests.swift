@@ -187,6 +187,74 @@ struct GroupProgressTests {
     }
 }
 
+@Suite("Modifier")
+struct CoverTests {
+
+    /// A cover over a view that has a size, as in most layouts.
+    private func cover(isLoading: Bool) -> ShimmerRevealCover {
+        var cover = ShimmerRevealCover(isLoading: isLoading)
+        cover.hasSize = true
+        return cover
+    }
+
+    @Test("A view that has already loaded is never covered")
+    func alreadyLoaded() {
+        #expect(!cover(isLoading: false).isVisible)
+        #expect(cover(isLoading: true).isVisible)
+    }
+
+    @Test("Data that arrives mid-trace waits for the trace")
+    func fastLoad() {
+        var cover = cover(isLoading: true)
+        cover.loadingChanged(to: false)
+        #expect(cover.isVisible)
+        cover.hasTraced = true
+        cover.uncoverIfReady(isLoading: false)
+        #expect(!cover.isVisible)
+    }
+
+    @Test("A finished trace waits for the data")
+    func slowLoad() {
+        var cover = cover(isLoading: true)
+        cover.hasTraced = true
+        cover.uncoverIfReady(isLoading: true)
+        #expect(cover.isVisible)
+        cover.loadingChanged(to: false)
+        #expect(!cover.isVisible)
+    }
+
+    @Test("A view with no size doesn't wait for a trace that can't start")
+    func noSize() {
+        var cover = ShimmerRevealCover(isLoading: true)
+        cover.loadingChanged(to: false)
+        #expect(!cover.isVisible)
+    }
+
+    @Test("Loading again shows a new placeholder that has to trace again")
+    func reload() {
+        var cover = cover(isLoading: true)
+        cover.hasTraced = true
+        cover.loadingChanged(to: false)
+        let first = cover.generation
+
+        cover.loadingChanged(to: true)
+        #expect(cover.isVisible)
+        #expect(!cover.hasTraced)
+        #expect(cover.generation != first)
+        cover.loadingChanged(to: false)
+        #expect(cover.isVisible)
+    }
+
+    @Test("Loading again mid-trace keeps the same placeholder")
+    func reloadMidTrace() {
+        var cover = cover(isLoading: true)
+        cover.loadingChanged(to: false)
+        let before = cover
+        cover.loadingChanged(to: true)
+        #expect(cover == before)
+    }
+}
+
 @Suite("Views")
 @MainActor
 struct ViewConstructionTests {

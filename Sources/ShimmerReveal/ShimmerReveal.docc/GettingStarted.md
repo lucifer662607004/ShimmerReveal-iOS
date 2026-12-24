@@ -11,13 +11,13 @@ In a `Package.swift`, add the package and the product:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/<owner>/ShimmerReveal.git", from: "1.0.0"),
+    .package(url: "https://github.com/lucifer662607004/ShimmerReveal-iOS.git", from: "1.0.0"),
 ],
 targets: [
     .target(
         name: "MyFeature",
         dependencies: [
-            .product(name: "ShimmerReveal", package: "ShimmerReveal"),
+            .product(name: "ShimmerReveal", package: "ShimmerReveal-iOS"),
         ]
     ),
 ]
@@ -28,6 +28,23 @@ Then import it where you need it:
 ```swift
 import ShimmerReveal
 ```
+
+## Cover a view while it loads
+
+The quickest way to start is a modifier on the view that is loading:
+
+```swift
+ProfileCard(profile: profile ?? .placeholder)
+    .shimmerReveal(isLoading: profile == nil, cornerRadius: 16)
+```
+
+``SwiftUICore/View/shimmerReveal(isLoading:cornerRadius:animation:)``
+hides the view, draws a placeholder of the same size over it, and fades to the
+view once the data has arrived and the trace has finished. The view needs a
+size while it loads, so give it sample data or a `frame`.
+
+To lay out a skeleton with several parts, build it from
+``ShimmerReveal/ShimmerReveal`` views as described below.
 
 ## Size the placeholder
 

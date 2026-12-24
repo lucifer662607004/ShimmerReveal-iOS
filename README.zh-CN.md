@@ -16,6 +16,7 @@ ShimmerReveal(cornerRadius: 16)
 
 - **零依赖**，纯 SwiftUI。
 - **不会把开场动画截断**：`ShimmerRevealGroup` 会同时等数据和描边，都完成后才淡入内容。
+- **任何 view 加一行就能用**：`.shimmerReveal(isLoading:cornerRadius:)` 在加载时盖住这个 view，尺寸自动一致。
 - **自动适配浅色/深色模式**，一个 modifier 就能给整个页面换样式。
 - **开销低**：闪光是每个占位块一个由 render server 执行的循环动画，不会每帧重算 body。
 - **无障碍友好**：遵循"减弱动态效果"，不干扰 VoiceOver。
@@ -36,7 +37,7 @@ ShimmerReveal(cornerRadius: 16)
 ### 在 Xcode 里添加
 
 1. 菜单 **File > Add Package Dependencies…**
-2. 粘贴 `https://github.com/<owner>/ShimmerReveal.git`
+2. 粘贴 `https://github.com/lucifer662607004/ShimmerReveal-iOS.git`
 3. 版本规则选 **Up to Next Major Version**，从 `1.0.0` 起
 4. 把 **ShimmerReveal** 库加到你的 App target
 
@@ -44,19 +45,47 @@ ShimmerReveal(cornerRadius: 16)
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/<owner>/ShimmerReveal.git", from: "1.0.0"),
+    .package(url: "https://github.com/lucifer662607004/ShimmerReveal-iOS.git", from: "1.0.0"),
 ],
 targets: [
     .target(
         name: "MyFeature",
         dependencies: [
-            .product(name: "ShimmerReveal", package: "ShimmerReveal"),
+            .product(name: "ShimmerReveal", package: "ShimmerReveal-iOS"),
         ]
     ),
 ]
 ```
 
 ## 用法
+
+### 给任意 view 加占位
+
+`.shimmerReveal(isLoading:cornerRadius:)` 可以加在任何 SwiftUI view 上。加载时它会隐藏这个 view，在上面画一个同样大小的占位；数据到了并且描完边后，再淡入真实内容：
+
+```swift
+ProfileCard(profile: profile ?? .placeholder)
+    .shimmerReveal(isLoading: profile == nil, cornerRadius: 16)
+
+Text(user?.name ?? "占位名字")
+    .shimmerReveal(isLoading: user == nil, cornerRadius: 8)
+    .transformShimmerRevealStyle { $0.glowRadius = 0 }   // 样式 modifier 写在它后面
+```
+
+- **加载时 view 要有尺寸**：给它示例数据或 `frame`。空的 `Text` 没有可描的边。
+- **被盖住时 view 已经存在**，所以它的 `task` 和 `onAppear` 会执行。
+- **出现时就已加载完的 view 会直接显示**，不播开场动画。列表滚动回来的行不会重播。
+- **轮廓只能是圆角矩形**：圆角设为高度的一半就是胶囊或圆形，不支持其他形状。
+
+两种方式怎么选：
+
+| | `.shimmerReveal(isLoading:cornerRadius:)` | `ShimmerRevealGroup` |
+|---|---|---|
+| 适合 | 单个 view，或几个各自加载的 view | 整个页面或一个区块 |
+| 占位 | 一个，和 view 一样大 | 自己搭任意布局 |
+| 真实内容 | 一开始就存在，只是隐藏 | 要显示时才创建 |
+| 出现时已加载完 | 直接显示 | 先播完开场动画 |
+| 多个占位 | 各自切换 | 一起切换 |
 
 ### 单个占位块
 
@@ -222,6 +251,22 @@ ShimmerRevealGroup(
 )
 ```
 
+### `shimmerReveal(isLoading:cornerRadius:animation:)`
+
+```swift
+func shimmerReveal(
+    isLoading: Bool,
+    cornerRadius: CGFloat,
+    animation: Animation? = .easeInOut(duration: 0.45)
+) -> some View
+```
+
+| 参数 | 说明 |
+|---|---|
+| `isLoading` | 这个 view 的数据是否还在加载。重新设为 `true` 会再播一次开场动画。 |
+| `cornerRadius` | 占位的圆角，和 view 自己的圆角保持一致。 |
+| `animation` | 切换动画，传 `nil` 则直接切换。 |
+
 ### `ShimmerRevealStyle`
 
 | 属性 | 深色默认值 | 作用 |
@@ -245,7 +290,7 @@ ShimmerRevealGroup(
 
 预设：`.dark`、`.light`。
 
-### Modifiers
+### 样式 modifier
 
 | Modifier | 说明 |
 |---|---|
@@ -267,6 +312,7 @@ ShimmerRevealGroup(
 用 Xcode 27 及以上打开 `Demo/ShimmerRevealDemo.xcodeproj`，在 iOS、macOS 或 visionOS 上运行 **ShimmerRevealDemo** scheme。它和普通 App 一样，从上级目录引用这个 package。
 
 - **Feed**：用 `ShimmerRevealGroup` 搭的真实页面，可以模拟不同网络延迟（瞬间、1 秒、3 秒、永不返回）。
+- **Modifier**：把 `.shimmerReveal(isLoading:cornerRadius:)` 用在头像、文字、卡片和按钮上。
 - **Playground**：每个样式属性都有滑块，并实时生成对应的代码。
 - **Sizes**：不同尺寸的占位，用 `tracingComplete` 手动门控。
 

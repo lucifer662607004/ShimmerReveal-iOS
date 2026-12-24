@@ -23,6 +23,9 @@ struct ContentView: View {
             FeedDemo()
                 .tabItem { Label("Feed", systemImage: "rectangle.stack") }
 
+            ModifierDemo()
+                .tabItem { Label("Modifier", systemImage: "wand.and.stars") }
+
             PlaygroundDemo()
                 .tabItem { Label("Playground", systemImage: "slider.horizontal.3") }
 
