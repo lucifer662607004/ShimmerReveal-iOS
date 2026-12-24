@@ -63,6 +63,8 @@ public struct ShimmerRevealGroup<Content: View, Placeholder: View>: View {
     /// The latest progress the placeholder reported.
     @State private var progress = ShimmerRevealProgress()
     @State private var showsContent = false
+    /// Counts the loads, to give each one a new placeholder.
+    @State private var generation = 0
 
     /// Creates a group that shows `placeholder` until the data has loaded and
     /// the placeholder has finished tracing, then shows `content`.
@@ -108,6 +110,11 @@ public struct ShimmerRevealGroup<Content: View, Placeholder: View>: View {
                     .onPreferenceChange(ShimmerRevealProgressKey.self) { [$progress] newValue in
                         $progress.wrappedValue = newValue
                     }
+                    // A new identity per load. If loading restarts during the
+                    // fade-out, SwiftUI could otherwise bring back the old
+                    // placeholder, whose progress never changes again, and the
+                    // content would never appear.
+                    .id(generation)
                     .transition(transition)
             }
         }
@@ -115,8 +122,9 @@ public struct ShimmerRevealGroup<Content: View, Placeholder: View>: View {
         .onChange(of: isLoaded) { _, loaded in
             if loaded {
                 update()
-            } else {
+            } else if showsContent {
                 // Start over: the next placeholder has to report again.
+                generation += 1
                 progress = ShimmerRevealProgress()
                 withAnimation(animation) { showsContent = false }
             }
