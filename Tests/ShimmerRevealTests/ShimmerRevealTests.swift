@@ -123,6 +123,24 @@ struct StyleTests {
     }
 }
 
+@Suite("Highlight band")
+struct HighlightBandTests {
+
+    @Test("The tilted band's ends stay outside the view", arguments: [
+        CGSize(width: 360, height: 44),   // a wide button
+        CGSize(width: 200, height: 18),   // a line of text
+        CGSize(width: 130, height: 170),  // a tall tile
+    ], [-35, 0, 20, 45] as [Double])
+    func endsStayOutside(size: CGSize, degrees: Double) {
+        let band = size.width * 0.5
+        let angle = Angle.degrees(degrees)
+        let length = ShimmerSweep.bandLength(height: size.height, bandWidth: band, angle: angle)
+        // Distance from the band's center to the corner of its end nearest the view.
+        let reach = length / 2 * cos(angle.radians) - band / 2 * abs(sin(angle.radians))
+        #expect(reach >= size.height / 2 - 0.0001)
+    }
+}
+
 @Suite("Group progress")
 struct GroupProgressTests {
 

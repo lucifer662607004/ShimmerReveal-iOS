@@ -29,6 +29,9 @@ struct ShimmerSweep: ViewModifier {
                     GeometryReader { geo in
                         let width = geo.size.width
                         let band = width * max(0, style.highlightWidth)
+                        let length = Self.bandLength(
+                            height: geo.size.height, bandWidth: band, angle: style.highlightAngle
+                        )
                         // From fully past the leading edge to fully past the
                         // trailing edge.
                         let x = -band + (width + band * 2) * phase
@@ -41,13 +44,13 @@ struct ShimmerSweep: ViewModifier {
                             startPoint: .leading,
                             endPoint: .trailing
                         )
-                        // Twice the view's height, and shifted up by half of it
-                        // to center it. GeometryReader pins children to the top
+                        // Longer than the view is tall, and shifted up to
+                        // center it. GeometryReader pins children to the top
                         // leading corner, so without the shift the tilted band
                         // would miss the top corner.
-                        .frame(width: band, height: geo.size.height * 2)
+                        .frame(width: band, height: length)
                         .rotationEffect(style.highlightAngle)
-                        .offset(x: x, y: -geo.size.height / 2)
+                        .offset(x: x, y: (geo.size.height - length) / 2)
                         .blendMode(.plusLighter)
                     }
                     .allowsHitTesting(false)
@@ -65,6 +68,17 @@ struct ShimmerSweep: ViewModifier {
             .onAppear {
                 if isActive { startLoop() }
             }
+    }
+
+    /// How long the band has to be for its tilted ends to stay outside the
+    /// view. Tilting a band of width `w` by `θ` drops one corner of each end by
+    /// `w · sin θ`, so a wide band on a short view needs far more than the
+    /// view's height.
+    nonisolated static func bandLength(height: CGFloat, bandWidth: CGFloat, angle: Angle) -> CGFloat {
+        let sine = abs(sin(angle.radians))
+        // Keeps the length finite for a band that lies nearly flat.
+        let cosine = max(0.1, abs(cos(angle.radians)))
+        return max(height * 2, (height + bandWidth * sine) / cosine)
     }
 
     private func startLoop() {
